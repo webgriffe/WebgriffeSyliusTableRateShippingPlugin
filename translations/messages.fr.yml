@@ -1,5 +1,6 @@
 webgriffe:
   ui:
+    shipping_table_rate: "Grille tarifaire d'expédition"
     shipping_table_rates: "Grille tarifaire d'expédition"
     edit_shipping_table_rate: "Édition d'une grille tarifaire d'expédition"
     new_shipping_table_rate: "Création d'une nouvelle grille tarifaire d'expédition"
