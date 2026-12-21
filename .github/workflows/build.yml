@@ -198,6 +198,79 @@ jobs:
                     compression-level: 6
                     overwrite: true
 
+    migrations:
+        runs-on: ubuntu-latest
+
+        name: "Migrations, ${{ matrix.database }}"
+
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    -
+                        database: "MySQL 8.4"
+                        database_url: "mysql://root:root@127.0.0.1:3307/sylius?serverVersion=8.4"
+                    -
+                        database: "PostgreSQL 16"
+                        database_url: "pgsql://postgres:postgres@127.0.0.1:5432/sylius?serverVersion=16&charset=utf8"
+
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_ROOT_PASSWORD: root
+                ports:
+                    - 3307:3306
+                options: --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=5s --health-retries=10
+            postgres:
+                image: postgres:16
+                env:
+                    POSTGRES_PASSWORD: postgres
+                ports:
+                    - 5432:5432
+                options: --health-cmd=pg_isready --health-interval=5s --health-timeout=5s --health-retries=10
+
+        env:
+            APP_ENV: test
+            DATABASE_URL: "${{ matrix.database_url }}"
+
+        steps:
+            -
+                uses: actions/checkout@v4
+
+            -
+                name: Setup PHP
+                uses: shivammathur/setup-php@v2
+                with:
+                    php-version: "8.4"
+                    extensions: intl, pdo_mysql, pdo_pgsql
+                    tools: flex
+                    coverage: none
+
+            -
+                name: Install PHP dependencies
+                run: composer install --no-interaction
+
+            -
+                name: Run the migrations
+                run: |
+                    vendor/bin/console doctrine:database:create -vvv
+                    vendor/bin/console doctrine:migrations:migrate --no-interaction -vvv
+
+            -
+                name: Check the plugin table matches its mapping
+                run: |
+                    if vendor/bin/console doctrine:schema:update --dump-sql | grep -i webgriffe_; then
+                        echo "The migrations do not match the mapping of the plugin." && exit 1
+                    fi
+
+            -
+                name: Roll back the plugin migrations
+                run: |
+                    for version in $(vendor/bin/console doctrine:migrations:list --no-ansi | grep -o 'Webgriffe\\[^ |]*' | sort -r); do
+                        vendor/bin/console doctrine:migrations:execute --down --no-interaction "$version"
+                    done
+
     roave_bc_check:
         name: Roave BC Check
         runs-on: ubuntu-latest

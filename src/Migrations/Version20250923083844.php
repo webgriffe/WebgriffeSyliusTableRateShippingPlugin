@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Webgriffe\SyliusTableRateShippingPlugin\Migrations;
 
 use Doctrine\DBAL\Schema\Schema;
-use Doctrine\Migrations\AbstractMigration;
+use Sylius\Bundle\CoreBundle\Doctrine\Migrations\AbstractMigration;
 
 /**
  * @psalm-api
